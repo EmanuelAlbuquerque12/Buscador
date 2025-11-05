@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Busca de Comunicações - PJE</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .search-form {
+            padding: 30px;
+            background: #f8f9fa;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-search {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            flex: 1;
+        }
+
+        .btn-search:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-search:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-clear {
+            background: #6c757d;
+            color: white;
+            padding: 12px 20px;
+        }
+
+        .btn-clear:hover {
+            background: #5a6268;
+        }
+
+        .results-section {
+            padding: 30px;
+            display: none;
+        }
+
+        .results-section.show {
+            display: block;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .results-header h2 {
+            color: #333;
+            font-size: 22px;
+        }
+
+        .results-count {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 18px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 5px;
+            border-left: 4px solid #dc3545;
+            margin-bottom: 20px;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+
+        .no-results svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .result-card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: all 0.3s;
+        }
+
+        .result-card:hover {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+
+        .result-field {
+            margin-bottom: 10px;
+        }
+
+        .result-field strong {
+            color: #667eea;
+            display: inline-block;
+            min-width: 150px;
+        }
+
+        .result-field span {
+            color: #333;
+        }
+
+        .api-info {
+            background: #e7f3ff;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            font-size: 13px;
+            color: #004085;
+        }
+
+        .api-info code {
+            background: #d1ecf1;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Busca de Comunicações PJE</h1>
+            <p>Sistema de consulta à API de comunicação processual</p>
+        </div>
+
+        <div class="search-form">
+            <form id="searchForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="numeroProcesso">Número do Processo</label>
+                        <input
+                            type="text"
+                            id="numeroProcesso"
+                            name="numeroProcesso"
+                            placeholder="Ex: 1234567-89.2023.8.00.0000"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="nomeParte">Nome da Parte</label>
+                        <input
+                            type="text"
+                            id="nomeParte"
+                            name="nomeParte"
+                            placeholder="Ex: João da Silva"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="nomeAdvogado">Nome do Advogado</label>
+                        <input
+                            type="text"
+                            id="nomeAdvogado"
+                            name="nomeAdvogado"
+                            placeholder="Ex: Maria Santos"
+                        >
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button type="submit" class="btn-search">
+                        Buscar Comunicações
+                    </button>
+                    <button type="button" class="btn-clear" onclick="limparFormulario()">
+                        Limpar
+                    </button>
+                </div>
+            </form>
+
+            <div class="api-info">
+                <strong>ℹ️ Informação:</strong> Preencha pelo menos um dos campos acima para realizar a busca.
+                A API consultada é: <code>https://comunicaapi.pje.jus.br/api/v1/comunicacao</code>
+            </div>
+        </div>
+
+        <div id="resultsSection" class="results-section">
+            <div id="resultsContent"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'https://comunicaapi.pje.jus.br/api/v1/comunicacao';
+
+        document.getElementById('searchForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await realizarBusca();
+        });
+
+        async function realizarBusca() {
+            const numeroProcesso = document.getElementById('numeroProcesso').value.trim();
+            const nomeParte = document.getElementById('nomeParte').value.trim();
+            const nomeAdvogado = document.getElementById('nomeAdvogado').value.trim();
+
+            // Validação: pelo menos um campo deve estar preenchido
+            if (!numeroProcesso && !nomeParte && !nomeAdvogado) {
+                mostrarErro('Por favor, preencha pelo menos um campo de busca.');
+                return;
+            }
+
+            // Construir URL com parâmetros
+            const params = new URLSearchParams();
+            if (numeroProcesso) params.append('numeroProcesso', numeroProcesso);
+            if (nomeParte) params.append('nomeParte', nomeParte);
+            if (nomeAdvogado) params.append('nomeAdvogado', nomeAdvogado);
+
+            const url = `${API_BASE_URL}?${params.toString()}`;
+
+            // Mostrar loading
+            mostrarLoading();
+
+            try {
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Erro na requisição: ${response.status} - ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                mostrarResultados(data);
+
+            } catch (error) {
+                console.error('Erro ao buscar comunicações:', error);
+                mostrarErro(`Erro ao conectar com a API: ${error.message}`);
+            }
+        }
+
+        function mostrarLoading() {
+            const resultsSection = document.getElementById('resultsSection');
+            const resultsContent = document.getElementById('resultsContent');
+
+            resultsContent.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Buscando comunicações...</p>
+                </div>
+            `;
+
+            resultsSection.classList.add('show');
+        }
+
+        function mostrarErro(mensagem) {
+            const resultsSection = document.getElementById('resultsSection');
+            const resultsContent = document.getElementById('resultsContent');
+
+            resultsContent.innerHTML = `
+                <div class="error-message">
+                    <strong>⚠️ Erro:</strong> ${mensagem}
+                </div>
+            `;
+
+            resultsSection.classList.add('show');
+        }
+
+        function mostrarResultados(data) {
+            const resultsSection = document.getElementById('resultsSection');
+            const resultsContent = document.getElementById('resultsContent');
+
+            // Verificar se data é um array ou objeto
+            let resultados = Array.isArray(data) ? data : (data.resultados || data.items || [data]);
+
+            if (!resultados || resultados.length === 0) {
+                resultsContent.innerHTML = `
+                    <div class="no-results">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <h3>Nenhum resultado encontrado</h3>
+                        <p>Tente ajustar os critérios de busca.</p>
+                    </div>
+                `;
+                resultsSection.classList.add('show');
+                return;
+            }
+
+            let html = `
+                <div class="results-header">
+                    <h2>Resultados da Busca</h2>
+                    <span class="results-count">${resultados.length} resultado(s)</span>
+                </div>
+            `;
+
+            resultados.forEach((resultado, index) => {
+                html += `
+                    <div class="result-card">
+                        <h3 style="color: #667eea; margin-bottom: 15px;">Comunicação #${index + 1}</h3>
+                        ${gerarCamposResultado(resultado)}
+                    </div>
+                `;
+            });
+
+            resultsContent.innerHTML = html;
+            resultsSection.classList.add('show');
+        }
+
+        function gerarCamposResultado(objeto) {
+            let html = '';
+
+            for (let [chave, valor] of Object.entries(objeto)) {
+                // Pular valores null ou undefined
+                if (valor === null || valor === undefined) continue;
+
+                // Formatar o nome do campo
+                const nomeCampo = chave
+                    .replace(/([A-Z])/g, ' $1')
+                    .replace(/^./, str => str.toUpperCase());
+
+                // Formatar o valor
+                let valorFormatado = valor;
+
+                if (typeof valor === 'object' && !Array.isArray(valor)) {
+                    // Se for objeto, mostrar como JSON formatado
+                    valorFormatado = `<pre style="background: #f8f9fa; padding: 10px; border-radius: 5px; margin-top: 5px; overflow-x: auto;">${JSON.stringify(valor, null, 2)}</pre>`;
+                } else if (Array.isArray(valor)) {
+                    // Se for array
+                    valorFormatado = `<pre style="background: #f8f9fa; padding: 10px; border-radius: 5px; margin-top: 5px; overflow-x: auto;">${JSON.stringify(valor, null, 2)}</pre>`;
+                }
+
+                html += `
+                    <div class="result-field">
+                        <strong>${nomeCampo}:</strong>
+                        <span>${valorFormatado}</span>
+                    </div>
+                `;
+            }
+
+            return html;
+        }
+
+        function limparFormulario() {
+            document.getElementById('searchForm').reset();
+            document.getElementById('resultsSection').classList.remove('show');
+        }
+
+        // Permitir busca ao pressionar Enter nos campos
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    realizarBusca();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
