@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste - Busca PJE</title>
+    <style>
+        body {
+            font-family: monospace;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-result {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .pass {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+        .fail {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+        }
+        h2 {
+            color: #333;
+        }
+        .summary {
+            background: #fff;
+            padding: 20px;
+            border-radius: 5px;
+            margin-top: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Testes do Sistema de Busca PJE</h1>
+    <div id="testResults"></div>
+    <div class="summary" id="summary"></div>
+
+    <script>
+        // Simulando o código do arquivo principal
+        const API_BASE_URL = 'https://comunicaapi.pje.jus.br/api/v1/comunicacao';
+
+        let testResults = [];
+        let passCount = 0;
+        let failCount = 0;
+
+        function addTestResult(name, passed, message) {
+            testResults.push({ name, passed, message });
+            if (passed) {
+                passCount++;
+            } else {
+                failCount++;
+            }
+        }
+
+        // Teste 1: Validação de URL com parâmetros
+        function testURLConstruction() {
+            try {
+                const params = new URLSearchParams();
+                params.append('numeroProcesso', '1234567-89.2023.8.00.0000');
+                params.append('nomeParte', 'João da Silva');
+                params.append('nomeAdvogado', 'Maria Santos');
+
+                const url = `${API_BASE_URL}?${params.toString()}`;
+                const expectedURL = 'https://comunicaapi.pje.jus.br/api/v1/comunicacao?numeroProcesso=1234567-89.2023.8.00.0000&nomeParte=Jo%C3%A3o+da+Silva&nomeAdvogado=Maria+Santos';
+
+                const passed = url === expectedURL;
+                addTestResult(
+                    'Construção de URL com parâmetros',
+                    passed,
+                    passed ? 'URL construída corretamente' : `Esperado: ${expectedURL}, Obtido: ${url}`
+                );
+            } catch (error) {
+                addTestResult('Construção de URL com parâmetros', false, error.message);
+            }
+        }
+
+        // Teste 2: Validação de campos vazios
+        function testEmptyFieldValidation() {
+            try {
+                const numeroProcesso = '';
+                const nomeParte = '';
+                const nomeAdvogado = '';
+
+                const isValid = numeroProcesso || nomeParte || nomeAdvogado;
+
+                addTestResult(
+                    'Validação de campos vazios',
+                    !isValid,
+                    !isValid ? 'Validação correta: campos vazios detectados' : 'Erro: deveria rejeitar campos vazios'
+                );
+            } catch (error) {
+                addTestResult('Validação de campos vazios', false, error.message);
+            }
+        }
+
+        // Teste 3: Validação com um campo preenchido
+        function testSingleFieldValidation() {
+            try {
+                const numeroProcesso = '123456';
+                const nomeParte = '';
+                const nomeAdvogado = '';
+
+                const isValid = numeroProcesso || nomeParte || nomeAdvogado;
+
+                addTestResult(
+                    'Validação com um campo preenchido',
+                    isValid,
+                    isValid ? 'Validação correta: aceita um campo preenchido' : 'Erro: deveria aceitar um campo preenchido'
+                );
+            } catch (error) {
+                addTestResult('Validação com um campo preenchido', false, error.message);
+            }
+        }
+
+        // Teste 4: Formatação de nome de campo (camelCase para texto)
+        function testFieldNameFormatting() {
+            try {
+                const testCases = [
+                    { input: 'numeroProcesso', expected: 'Numero Processo' },
+                    { input: 'nomeParte', expected: 'Nome Parte' },
+                    { input: 'nomeAdvogado', expected: 'Nome Advogado' }
+                ];
+
+                let allPassed = true;
+                let details = [];
+
+                testCases.forEach(test => {
+                    const formatted = test.input
+                        .replace(/([A-Z])/g, ' $1')
+                        .replace(/^./, str => str.toUpperCase());
+
+                    if (formatted !== test.expected) {
+                        allPassed = false;
+                        details.push(`${test.input}: esperado "${test.expected}", obtido "${formatted}"`);
+                    }
+                });
+
+                addTestResult(
+                    'Formatação de nomes de campos',
+                    allPassed,
+                    allPassed ? 'Todos os campos formatados corretamente' : details.join('; ')
+                );
+            } catch (error) {
+                addTestResult('Formatação de nomes de campos', false, error.message);
+            }
+        }
+
+        // Teste 5: Tratamento de dados JSON
+        function testJSONHandling() {
+            try {
+                const testData = {
+                    id: 123,
+                    numeroProcesso: '1234567-89.2023.8.00.0000',
+                    nomeParte: 'João da Silva',
+                    detalhes: {
+                        tribunal: 'TJ-SP',
+                        vara: '1ª Vara'
+                    }
+                };
+
+                const jsonString = JSON.stringify(testData, null, 2);
+                const parsed = JSON.parse(jsonString);
+
+                const passed = parsed.id === testData.id &&
+                               parsed.numeroProcesso === testData.numeroProcesso &&
+                               parsed.detalhes.tribunal === testData.detalhes.tribunal;
+
+                addTestResult(
+                    'Tratamento de dados JSON',
+                    passed,
+                    passed ? 'JSON serialização/deserialização funcionando' : 'Erro no tratamento de JSON'
+                );
+            } catch (error) {
+                addTestResult('Tratamento de dados JSON', false, error.message);
+            }
+        }
+
+        // Teste 6: Verificação de tipos de dados
+        function testDataTypeChecking() {
+            try {
+                const testCases = [
+                    { value: {}, isObject: true, isArray: false },
+                    { value: [], isObject: false, isArray: true },
+                    { value: 'string', isObject: false, isArray: false },
+                    { value: null, isObject: false, isArray: false }
+                ];
+
+                let allPassed = true;
+
+                testCases.forEach(test => {
+                    const actualIsObject = typeof test.value === 'object' && !Array.isArray(test.value) && test.value !== null;
+                    const actualIsArray = Array.isArray(test.value);
+
+                    if (actualIsObject !== test.isObject || actualIsArray !== test.isArray) {
+                        allPassed = false;
+                    }
+                });
+
+                addTestResult(
+                    'Verificação de tipos de dados',
+                    allPassed,
+                    allPassed ? 'Tipos de dados verificados corretamente' : 'Erro na verificação de tipos'
+                );
+            } catch (error) {
+                addTestResult('Verificação de tipos de dados', false, error.message);
+            }
+        }
+
+        // Teste 7: Verificação de array vazio vs array com dados
+        function testArrayHandling() {
+            try {
+                const emptyArray = [];
+                const filledArray = [{ id: 1 }, { id: 2 }];
+
+                const emptyCheck = !emptyArray || emptyArray.length === 0;
+                const filledCheck = filledArray && filledArray.length > 0;
+
+                const passed = emptyCheck && filledCheck;
+
+                addTestResult(
+                    'Tratamento de arrays vazios e preenchidos',
+                    passed,
+                    passed ? 'Arrays tratados corretamente' : 'Erro no tratamento de arrays'
+                );
+            } catch (error) {
+                addTestResult('Tratamento de arrays vazios e preenchidos', false, error.message);
+            }
+        }
+
+        // Teste 8: Trim de strings
+        function testStringTrim() {
+            try {
+                const testString = '  teste com espaços  ';
+                const trimmed = testString.trim();
+                const expected = 'teste com espaços';
+
+                const passed = trimmed === expected;
+
+                addTestResult(
+                    'Remoção de espaços em branco (trim)',
+                    passed,
+                    passed ? 'Trim funcionando corretamente' : `Esperado: "${expected}", Obtido: "${trimmed}"`
+                );
+            } catch (error) {
+                addTestResult('Remoção de espaços em branco', false, error.message);
+            }
+        }
+
+        // Executar todos os testes
+        function runAllTests() {
+            console.log('🧪 Iniciando testes...\n');
+
+            testURLConstruction();
+            testEmptyFieldValidation();
+            testSingleFieldValidation();
+            testFieldNameFormatting();
+            testJSONHandling();
+            testDataTypeChecking();
+            testArrayHandling();
+            testStringTrim();
+
+            displayResults();
+        }
+
+        // Exibir resultados
+        function displayResults() {
+            const resultsDiv = document.getElementById('testResults');
+            const summaryDiv = document.getElementById('summary');
+
+            let html = '<h2>Resultados dos Testes</h2>';
+
+            testResults.forEach(result => {
+                html += `
+                    <div class="test-result ${result.passed ? 'pass' : 'fail'}">
+                        <strong>${result.passed ? '✓' : '✗'} ${result.name}</strong>
+                        <br>
+                        <small>${result.message}</small>
+                    </div>
+                `;
+            });
+
+            resultsDiv.innerHTML = html;
+
+            const totalTests = passCount + failCount;
+            const percentage = totalTests > 0 ? ((passCount / totalTests) * 100).toFixed(1) : 0;
+
+            summaryDiv.innerHTML = `
+                <h2>Resumo</h2>
+                <p><strong>Total de Testes:</strong> ${totalTests}</p>
+                <p style="color: #28a745;"><strong>✓ Passou:</strong> ${passCount}</p>
+                <p style="color: #dc3545;"><strong>✗ Falhou:</strong> ${failCount}</p>
+                <p><strong>Taxa de Sucesso:</strong> ${percentage}%</p>
+                <hr>
+                <p><strong>Status:</strong> ${failCount === 0 ? '✓ Todos os testes passaram!' : '⚠ Alguns testes falharam'}</p>
+            `;
+
+            console.log('\n📊 Resumo:');
+            console.log(`Total: ${totalTests} | Passou: ${passCount} | Falhou: ${failCount} | Taxa: ${percentage}%`);
+        }
+
+        // Executar testes ao carregar a página
+        window.addEventListener('DOMContentLoaded', runAllTests);
+    </script>
+</body>
+</html>
