@@ -82,6 +82,27 @@
             gap: 20px;
         }
 
+        .form-row + .form-row {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px dashed #e0e0e0;
+        }
+
+        .form-group input[type="date"] {
+            cursor: pointer;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .form-group input[type="date"]::-webkit-calendar-picker-indicator {
+            cursor: pointer;
+            filter: opacity(0.6);
+            transition: all 0.3s;
+        }
+
+        .form-group input[type="date"]::-webkit-calendar-picker-indicator:hover {
+            filter: opacity(1);
+        }
+
         .button-group {
             display: flex;
             gap: 10px;
@@ -287,6 +308,26 @@
                     </div>
                 </div>
 
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="dataDisponibilizacaoInicio">Data Disponibilização (Início)</label>
+                        <input
+                            type="date"
+                            id="dataDisponibilizacaoInicio"
+                            name="dataDisponibilizacaoInicio"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="dataDisponibilizacaoFim">Data Disponibilização (Fim)</label>
+                        <input
+                            type="date"
+                            id="dataDisponibilizacaoFim"
+                            name="dataDisponibilizacaoFim"
+                        >
+                    </div>
+                </div>
+
                 <div class="button-group">
                     <button type="submit" class="btn-search">
                         Buscar Comunicações
@@ -299,6 +340,7 @@
 
             <div class="api-info">
                 <strong>ℹ️ Informação:</strong> Preencha pelo menos um dos campos acima para realizar a busca.
+                Você pode usar os filtros de data para restringir o período de disponibilização das comunicações.
                 A API consultada é: <code>https://comunicaapi.pje.jus.br/api/v1/comunicacao</code>
             </div>
         </div>
@@ -320,11 +362,24 @@
             const numeroProcesso = document.getElementById('numeroProcesso').value.trim();
             const nomeParte = document.getElementById('nomeParte').value.trim();
             const nomeAdvogado = document.getElementById('nomeAdvogado').value.trim();
+            const dataInicio = document.getElementById('dataDisponibilizacaoInicio').value;
+            const dataFim = document.getElementById('dataDisponibilizacaoFim').value;
 
             // Validação: pelo menos um campo deve estar preenchido
-            if (!numeroProcesso && !nomeParte && !nomeAdvogado) {
+            if (!numeroProcesso && !nomeParte && !nomeAdvogado && !dataInicio && !dataFim) {
                 mostrarErro('Por favor, preencha pelo menos um campo de busca.');
                 return;
+            }
+
+            // Validação: se ambas as datas estiverem preenchidas, data início deve ser <= data fim
+            if (dataInicio && dataFim) {
+                const dtInicio = new Date(dataInicio);
+                const dtFim = new Date(dataFim);
+
+                if (dtInicio > dtFim) {
+                    mostrarErro('A data de início deve ser anterior ou igual à data de fim.');
+                    return;
+                }
             }
 
             // Construir URL com parâmetros
@@ -332,6 +387,8 @@
             if (numeroProcesso) params.append('numeroProcesso', numeroProcesso);
             if (nomeParte) params.append('nomeParte', nomeParte);
             if (nomeAdvogado) params.append('nomeAdvogado', nomeAdvogado);
+            if (dataInicio) params.append('dataDisponibilizacaoInicio', dataInicio);
+            if (dataFim) params.append('dataDisponibilizacaoFim', dataFim);
 
             const url = `${API_BASE_URL}?${params.toString()}`;
 
