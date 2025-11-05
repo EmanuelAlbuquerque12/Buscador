@@ -1,0 +1,53 @@
+{
+  "name": "busca-pje",
+  "version": "1.0.0",
+  "description": "Sistema de Busca de Comunicações PJE - Aplicação Desktop",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder build --win --publish never",
+    "build-all": "electron-builder build --win --x64 --ia32 --publish never"
+  },
+  "keywords": [
+    "PJE",
+    "Busca",
+    "Comunicacao",
+    "Juridico"
+  ],
+  "author": "Sistema PJE",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.9.0"
+  },
+  "build": {
+    "appId": "com.pje.busca-comunicacao",
+    "productName": "Busca PJE",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "ia32"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Busca PJE"
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "src/**/*"
+    ]
+  }
+}
